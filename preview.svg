@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="198" viewBox="0 0 900 198">
+<rect width="900" height="198" rx="10" fill="#14151b"/>
+<g font-family="Cascadia Mono, Consolas, Menlo, monospace" font-size="15">
+<text x="20" y="34" xml:space="preserve"><tspan fill="#bfc3d6">🕒 </tspan><tspan fill="rgb(191,195,214)">Time     </tspan><tspan fill="rgb(127,132,156)">2:30:05 PM · Week 11 - 37% · Year 19%</tspan></text>
+<text x="20" y="58" xml:space="preserve"><tspan fill="#bfc3d6">⌛ </tspan><tspan fill="rgb(191,195,214)">Total    </tspan><tspan fill="rgb(127,132,156)">2h 14m · ≈ US$ 4.20</tspan></text>
+<text x="20" y="82" xml:space="preserve"><tspan fill="#bfc3d6"> </tspan></text>
+<text x="20" y="106" xml:space="preserve"><tspan fill="rgb(191,195,214)">🚀 Sonnet 5.5 · Medium   🗂️ my-project</tspan></text>
+<text x="20" y="130" xml:space="preserve"><tspan fill="#bfc3d6">📊 </tspan><tspan fill="rgb(191,195,214)">Context  </tspan><tspan fill="rgb(80,250,123)">━━━━━━━━</tspan><tspan fill="rgb(68,71,90)">━━━━━━━━━━━━━━━━</tspan><tspan fill="#bfc3d6"> </tspan><tspan fill="rgb(80,250,123)">    34%</tspan><tspan fill="#bfc3d6">   </tspan><tspan fill="rgb(127,132,156)">68k / 200k</tspan></text>
+<text x="20" y="154" xml:space="preserve"><tspan fill="#bfc3d6">💻 </tspan><tspan fill="rgb(191,195,214)">Session  </tspan><tspan fill="rgb(80,250,123)">━━━━━</tspan><tspan fill="rgb(68,71,90)">━━━━━━━━━━━━━━━━━━━</tspan><tspan fill="#bfc3d6"> </tspan><tspan fill="rgb(80,250,123)">    22%</tspan><tspan fill="#bfc3d6">   </tspan><tspan fill="rgb(127,132,156)">hour 3/5 (resets 5:00 PM)</tspan></text>
+<text x="20" y="178" xml:space="preserve"><tspan fill="#bfc3d6">📅 </tspan><tspan fill="rgb(191,195,214)">Weekly   </tspan><tspan fill="rgb(241,250,140)">━━━━━━━━━━━━━━━</tspan><tspan fill="rgb(68,71,90)">━━━━━━━━━</tspan><tspan fill="#bfc3d6"> </tspan><tspan fill="rgb(241,250,140)">    63%</tspan><tspan fill="#bfc3d6">   </tspan><tspan fill="rgb(127,132,156)">day 4/7 (resets Sat 5:30 PM, in 3d 3h)</tspan></text>
+</g>
+</svg>
