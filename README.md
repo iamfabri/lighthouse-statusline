@@ -55,6 +55,12 @@ Remove the `statusLine` entry from `settings.json`.
 - Runs locally. It makes no network requests.
 - Not affiliated with Anthropic.
 
+## Buy me a coffee
+
+If this helped you, you can buy me a coffee by scanning the code with your phone (Wise).
+
+<img src="qr.png" alt="Wise QR code to buy me a coffee" width="240">
+
 ## License
 
 [MIT](LICENSE)
