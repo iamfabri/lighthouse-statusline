@@ -81,4 +81,6 @@ If this helped you, scan the code with your phone (Wise).
 
 ## License
 
-[MIT](LICENSE)
+Copyright (C) 2026 iamfabri.
+
+[GPL-3.0-or-later](LICENSE): you may use, change and share it. If you distribute a modified version, it must stay open under the same license.
