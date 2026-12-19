@@ -38,6 +38,12 @@ powershell -ExecutionPolicy Bypass -File lighthouse-statusline\install.ps1
 
 Then restart Claude Code. The installer backs up `settings.json`, only changes the `statusLine` entry, and copies the mod to `~/.claude/skills/lighthouse`. The mod draws the panel in the Desktop app and the "Last message" marker; it needs a recent Claude Code version.
 
+To install only the terminal status line, without the mod:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File lighthouse-statusline\install.ps1 -StatusLineOnly
+```
+
 ## Install (macOS and Linux, untested)
 
 Copy `statusline.js` to `~/.claude/` and add this to `~/.claude/settings.json`:
@@ -62,6 +68,7 @@ Remove the `statusLine` entry from `settings.json` and delete the folder `~/.cla
 - The cost is an estimate at API prices, not a bill.
 - Usage limits appear only on Claude subscription plans, after the first reply.
 - Runs locally. It makes no network requests.
+- Claude Code may warn that this mod "may approve or rewrite every tool call". This is a generic warning for any mod with code, also reported in [anthropics/claude-code#118257](https://github.com/anthropics/claude-code/issues/118257). This mod registers no permission or tool-call hooks and makes no network requests. The code is short: read `mod/hooks/register.tsx` before installing. If you prefer no mod, use `-StatusLineOnly`.
 - Not affiliated with Anthropic.
 
 ## Gift me a Monster
