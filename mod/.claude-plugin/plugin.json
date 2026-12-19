@@ -2,6 +2,6 @@
   "name": "lighthouse",
   "version": "0.1.0",
   "description": "Usage panel for the Claude Desktop app and a marker on your last message",
-  "license": "MIT",
+  "license": "GPL-3.0-or-later",
   "types": "./types/index.d.ts"
 }
