@@ -71,6 +71,10 @@ Remove the `statusLine` entry from `settings.json` and delete the folder `~/.cla
 - Claude Code may warn that this mod "may approve or rewrite every tool call". This is a generic warning for any mod with code, also reported in [anthropics/claude-code#118257](https://github.com/anthropics/claude-code/issues/118257). This mod registers no permission or tool-call hooks and makes no network requests. The code is short: read `mod/hooks/register.tsx` before installing. If you prefer no mod, use `-StatusLineOnly`.
 - Not affiliated with Anthropic.
 
+## Bugs and suggestions
+
+Found a bug or have an idea? [Open an issue](https://github.com/iamfabri/lighthouse-statusline/issues/new). Say what you expected, what happened, your system and your Claude Code version. Do not include personal data in screenshots.
+
 ## Gift me a Monster
 
 *Me presenteie com um Monster.*
