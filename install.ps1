@@ -10,6 +10,11 @@ New-Item -ItemType Directory -Force $ClaudeDir | Out-Null
 $script = Join-Path $ClaudeDir 'lighthouse-statusline.js'
 Copy-Item (Join-Path $PSScriptRoot 'statusline.js') $script -Force
 
+# The mod adds the Desktop app panel and the last message marker.
+$mod = Join-Path $ClaudeDir 'skills\lighthouse'
+New-Item -ItemType Directory -Force $mod | Out-Null
+Copy-Item (Join-Path $PSScriptRoot 'mod\*') $mod -Recurse -Force
+
 $settingsFile = Join-Path $ClaudeDir 'settings.json'
 if (Test-Path $settingsFile) {
     Copy-Item $settingsFile "$settingsFile.$(Get-Date -Format 'yyyyMMdd-HHmmss').bak"

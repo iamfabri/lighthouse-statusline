@@ -2,7 +2,15 @@
 
 A status line for [Claude Code](https://claude.com/claude-code) that shows your limits before you hit them.
 
-![Example output with sample data](preview.svg)
+Terminal:
+
+![Terminal status line with sample data](preview-terminal.png)
+
+Desktop app:
+
+![Desktop app panel with sample data](preview-app.png)
+
+The images are illustrations with sample data.
 
 ## What it shows
 
@@ -11,6 +19,7 @@ A status line for [Claude Code](https://claude.com/claude-code) that shows your 
 - Model, effort level and folder
 - Context window usage in tokens
 - 5-hour and weekly usage limits, with reset time and countdown
+- A "Last message" marker above the latest prompt you typed
 
 Bars turn yellow at 50% and red at 80%.
 
@@ -27,7 +36,7 @@ git clone https://github.com/iamfabri/lighthouse-statusline.git
 powershell -ExecutionPolicy Bypass -File lighthouse-statusline\install.ps1
 ```
 
-Then restart Claude Code. The installer backs up `settings.json` and only changes the `statusLine` entry.
+Then restart Claude Code. The installer backs up `settings.json`, only changes the `statusLine` entry, and copies the mod to `~/.claude/skills/lighthouse`. The mod draws the panel in the Desktop app and the "Last message" marker; it needs a recent Claude Code version.
 
 ## Install (macOS and Linux, untested)
 
@@ -45,7 +54,7 @@ Set `LIGHTHOUSE_CONTEXT_LIMIT` (for example `400000`) to measure the context aga
 
 ## Uninstall
 
-Remove the `statusLine` entry from `settings.json`.
+Remove the `statusLine` entry from `settings.json` and delete the folder `~/.claude/skills/lighthouse`.
 
 ## Notes
 
@@ -55,11 +64,13 @@ Remove the `statusLine` entry from `settings.json`.
 - Runs locally. It makes no network requests.
 - Not affiliated with Anthropic.
 
-## Buy me a coffee
+## Gift me a Monster
 
-If this helped you, you can buy me a coffee by scanning the code with your phone (Wise).
+*Me presenteie com um Monster.*
 
-<img src="qr.png" alt="Wise QR code to buy me a coffee" width="240">
+If this helped you, scan the code with your phone (Wise).
+
+<img src="qr.png" alt="Wise QR code to gift me a Monster" width="240">
 
 ## License
 
