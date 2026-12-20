@@ -86,6 +86,29 @@ const limitRow = (limit, now, { icon, label, hours, note }) => {
   return meter(icon, label, limit.used_percentage, note(new Date(end), now.getTime() - (end - hours * 36e5)));
 };
 
+// Each session only knows the figure from its own last reply. The highest weekly
+// figure seen in the current window is shared through a file, so all show the same.
+const sharedWeekly = (limit, now) => {
+  const fs = require("fs");
+  const file = require("path").join(require("os").homedir(), ".claude", "weekly-seen.json");
+  const end = limit ? millis(limit.resets_at) : NaN;
+  const own = end > now.getTime() ? { end, used: limit.used_percentage } : null;
+  let seen = null;
+  try {
+    const saved = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (saved.end > now.getTime() && Number.isFinite(saved.used)) seen = saved;
+  } catch {}
+  const sameWindow = own && seen && Math.abs(seen.end - own.end) <= 6e4;
+  const useSeen = seen && (!own || seen.end > own.end + 6e4 || (sameWindow && seen.used > own.used));
+  if (!useSeen && own && (!seen || seen.used !== own.used || seen.end !== own.end)) {
+    try {
+      fs.writeFileSync(file, JSON.stringify(own));
+    } catch {}
+  }
+  const best = useSeen ? seen : own;
+  return best ? { resets_at: best.end, used_percentage: best.used } : limit;
+};
+
 const render = (d, now = new Date()) => {
   const limits = d.rate_limits || {};
   const session = limitRow(limits.five_hour, now, {
@@ -116,6 +139,9 @@ if (require.main === module) {
     try {
       data = JSON.parse(input);
     } catch {} // show the empty layout rather than crash the status line
-    process.stdout.write(render(data));
+    const now = new Date();
+    const limits = data.rate_limits || {};
+    data.rate_limits = { ...limits, seven_day: sharedWeekly(limits.seven_day, now) };
+    process.stdout.write(render(data, now));
   });
 }

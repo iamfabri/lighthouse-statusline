@@ -47,6 +47,27 @@ const calendar = (now: Date) => {
   }
 }
 
+// Each session only knows the figure from its own last reply. The highest weekly
+// figure seen in the current window is shared with the status line through a file.
+type Seen = { end: number; used: number }
+
+const parseSeen = (text: string): Seen | undefined => {
+  try {
+    const saved = JSON.parse(text) as Seen
+
+    return saved.end > 0 && saved.used >= 0 ? saved : undefined
+  } catch {
+    return undefined
+  }
+}
+
+const highest = (own: Seen | undefined, seen: Seen | undefined) => {
+  if (!seen) return own
+  if (!own || seen.end > own.end + 60_000) return seen
+
+  return Math.abs(seen.end - own.end) <= 60_000 && seen.used > own.used ? seen : own
+}
+
 export const register: Register = on => {
   let effort = ''
   let contextLimit = 0
@@ -75,6 +96,14 @@ export const register: Register = on => {
   })
 
   on('session.measure', async ($, e, next) => {
+    const week = e.rateLimits.find(row => row.kind === 'seven_day')
+    if (week?.resetsAt) {
+      const home = (await $.env.get('USERPROFILE')) ?? (await $.env.get('HOME'))
+      const path = `${home}/.claude/weekly-seen.json`
+      const own = { end: new Date(week.resetsAt).getTime(), used: week.percentUsed }
+      const seen = parseSeen(await $.fs.read(path).then(String, () => ''))
+      if (highest(own, seen) === own) await $.fs.write(path, JSON.stringify(own))
+    }
     const { context } = await $.session.usage({ breakdown: 'summary' })
     if (context.breakdown) contextLimit = context.breakdown.rawMaxTokens
 
@@ -113,6 +142,8 @@ export const register: Register = on => {
     const model = await $.session.model()
     const folder = (await $.session.cwd()).split(/[\\/]/).pop()
     const { week, weekGone, yearGone } = calendar(now)
+    const home = (await $.env.get('USERPROFILE')) ?? (await $.env.get('HOME'))
+    const saved = parseSeen(await $.fs.read(`${home}/.claude/weekly-seen.json`).then(String, () => ''))
     const { Box, Text } = $.ui.resolve(e)
 
     const line = (icon: string, label: string, text: string) => (
@@ -151,9 +182,13 @@ export const register: Register = on => {
 
     const limit = (icon: string, label: string, kind: string, hours: number) => {
       const item = rateLimits.find(row => row.kind === kind)
-      const end = item?.resetsAt ? new Date(item.resetsAt).getTime() : NaN
+      const own = item?.resetsAt ? { end: new Date(item.resetsAt).getTime(), used: item.percentUsed } : undefined
+      const current = own && own.end > now.getTime() ? own : undefined
+      const best =
+        kind === 'seven_day' ? highest(current, saved && saved.end > now.getTime() ? saved : undefined) : current
+      const end = best?.end ?? NaN
 
-      if (!item || !(end > now.getTime())) {
+      if (!best) {
         return meter(icon, label, 0, 'updates with your next message')
       }
 
@@ -164,7 +199,7 @@ export const register: Register = on => {
           ? `hour ${Math.min(5, Math.floor(elapsed / 36e5) + 1)}/5 (resets ${clockText(date)})`
           : `day ${Math.min(7, Math.floor(elapsed / 864e5) + 1)}/7 (resets ${clockText(date, { weekday: 'short' })}, in ${span(end - now.getTime())})`
 
-      return meter(icon, label, item.percentUsed, note)
+      return meter(icon, label, best.used, note)
     }
 
     const size = contextLimit || context.window
