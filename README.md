@@ -14,9 +14,10 @@ The images are illustrations with sample data.
 
 ## What it shows
 
-- Time, week number, and how much of the week and year has passed
+- Date, time, week number, and how much of the week and year has passed
 - Session length and estimated cost
 - Model, effort level and folder
+- Account in use: the name Claude calls you and your plan
 - Context window usage in tokens
 - 5-hour and weekly usage limits, with reset time and countdown
 - A "Last message" marker above the latest prompt you typed
@@ -58,6 +59,8 @@ Copy `statusline.js` to `~/.claude/` and add this to `~/.claude/settings.json`:
 
 Set `LIGHTHOUSE_CONTEXT_LIMIT` (for example `400000`) to measure the context against your own limit.
 
+If you keep a second account in its own folder with `CLAUDE_CONFIG_DIR`, the panel shows that account and its own weekly figure. The installer sets up `~/.claude`; for another folder, pass `-ClaudeDir`.
+
 ## Uninstall
 
 Remove the `statusLine` entry from `settings.json` and delete the folder `~/.claude/skills/lighthouse`.
@@ -68,12 +71,13 @@ Remove the `statusLine` entry from `settings.json` and delete the folder `~/.cla
 - The cost is an estimate at API prices, not a bill.
 - Usage limits appear only on Claude subscription plans, after the first reply.
 - Runs locally. It makes no network requests.
+- The account name, plan and id are read from `.claude.json` on your computer. Your name appears in the panel, so check your screenshots and recordings before sharing them.
 - Claude Code may warn that this mod "may approve or rewrite every tool call". This is a generic warning for any mod with code, also reported in [anthropics/claude-code#118257](https://github.com/anthropics/claude-code/issues/118257). This mod registers no permission or tool-call hooks and makes no network requests. The code is short: read `mod/hooks/register.tsx` before installing. If you prefer no mod, use `-StatusLineOnly`.
 - Not affiliated with Anthropic.
 
 ## Weekly figure across sessions
 
-Each session only learns the weekly usage from its own replies, so two windows could show different numbers. The highest figure seen in the current window is kept in `~/.claude/weekly-seen.json` and shown by all of them. Usage from other devices appears after your next reply. If your limit is reset or raised mid-week, delete that file.
+Each session only learns the weekly usage from its own replies, so two windows could show different numbers. The highest figure seen in the current window is kept in `~/.claude/weekly-seen-<id>.json`, one file per account, and shown by all of them. Usage from other devices appears after your next reply. If your limit is reset or raised mid-week, delete that file. Older versions used `weekly-seen.json`, which you can delete.
 
 ## Bugs and suggestions
 

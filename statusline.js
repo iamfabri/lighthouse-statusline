@@ -2,9 +2,26 @@
 // Lighthouse status line for Claude Code: a header plus one aligned row per meter.
 // Claude Code sends session data as JSON on stdin; whatever is printed becomes the status line.
 
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+
 const BAR_WIDTH = 24;
 // Optional: measure the context against your own limit (e.g. 400000) instead of the model's window.
 const CONTEXT_LIMIT = Number(process.env.LIGHTHOUSE_CONTEXT_LIMIT) || 0;
+
+// CLAUDE_CONFIG_DIR is set when a second account is kept in its own folder.
+const CONFIG_DIR = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude");
+
+// The logged-in account. Only its id, display name and plan are used, and nothing leaves this computer.
+const readAccount = () => {
+  try {
+    const file = path.join(process.env.CLAUDE_CONFIG_DIR || os.homedir(), ".claude.json");
+    return JSON.parse(fs.readFileSync(file, "utf8")).oauthAccount || {};
+  } catch {
+    return {};
+  }
+};
 
 const color = (hex) => `\x1b[38;2;${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(";")}m`;
 const paint = (hex, text) => `${color(hex)}${text}\x1b[0m`;
@@ -43,6 +60,10 @@ const modelName = (d) => {
   return name + (level ? " · " + capital(level) : "");
 };
 
+// Such as "Lira · Pro": the name Claude calls the user, and the plan.
+const accountLabel = ({ displayName, organizationType } = {}) =>
+  [displayName, capital(String(organizationType || "").replace(/^claude_/, ""))].filter(Boolean).join(" · ");
+
 const header = (d, now) => {
   const folder = ((d.workspace && d.workspace.current_dir) || d.cwd || "").split(/[\\/]/).pop();
   // ISO week number, and how much of the week (Monday to Sunday) and of the year has passed.
@@ -60,12 +81,14 @@ const header = (d, now) => {
     typeof cost.total_cost_usd === "number" ? `≈ US$ ${cost.total_cost_usd.toFixed(2)}` : "",
   ].filter(Boolean).join(" · ");
 
+  const date = now.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  const account = accountLabel(d.account);
   const row = (icon, label, text) => `${icon} ${paint(GRAY, label.padEnd(9))}${paint(DIM, text)}`;
   return [
-    row("🕒", "Time", `${time(now, { second: "2-digit" })} · Week ${week} - ${weekGone}% · Year ${yearGone}%`),
+    row("🕒", "Time", `${date} · ${time(now, { second: "2-digit" })} · Week ${week} - ${weekGone}% · Year ${yearGone}%`),
     total ? row("⌛", "Total", total) : null,
     "\u00a0",
-    paint(GRAY, `🚀 ${modelName(d)}   🗂️ ${folder}`),
+    paint(GRAY, `🚀 ${modelName(d)}   🗂️ ${folder}${account ? `   👤 ${account}` : ""}`),
   ];
 };
 
@@ -88,9 +111,10 @@ const limitRow = (limit, now, { icon, label, hours, note }) => {
 
 // Each session only knows the figure from its own last reply. The highest weekly
 // figure seen in the current window is shared through a file, so all show the same.
-const sharedWeekly = (limit, now) => {
-  const fs = require("fs");
-  const file = require("path").join(require("os").homedir(), ".claude", "weekly-seen.json");
+// Each account has its own file, so two accounts never mix their usage.
+const sharedWeekly = (limit, now, account) => {
+  const id = String(account.accountUuid || "").slice(0, 8);
+  const file = path.join(CONFIG_DIR, id ? `weekly-seen-${id}.json` : "weekly-seen.json");
   const end = limit ? millis(limit.resets_at) : NaN;
   const own = end > now.getTime() ? { end, used: limit.used_percentage } : null;
   let seen = null;
@@ -115,7 +139,7 @@ const render = (d, now = new Date()) => {
     icon: "💻",
     label: "Session",
     hours: 5,
-    note: (end, elapsed) => `hour ${Math.min(5, Math.floor(elapsed / 36e5) + 1)}/5 (resets ${time(end)})`,
+    note: (end, elapsed) => `hour ${Math.min(5, Math.floor(elapsed / 36e5) + 1)}/5 · resets ${time(end)}`,
   });
   const weekly = limitRow(limits.seven_day, now, {
     icon: "📅",
@@ -123,7 +147,7 @@ const render = (d, now = new Date()) => {
     hours: 168,
     note: (end, elapsed) => {
       const day = end.toDateString() === now.toDateString() ? `today ${time(end)}` : time(end, { weekday: "short" });
-      return `day ${Math.min(7, Math.floor(elapsed / 864e5) + 1)}/7 (resets ${day}, in ${span(end - now)})`;
+      return `day ${Math.min(7, Math.floor(elapsed / 864e5) + 1)}/7 · resets ${day} · in ${span(end - now)}`;
     },
   });
   return [...header(d, now), contextRow(d), session, weekly].filter(Boolean).join("\n");
@@ -141,7 +165,9 @@ if (require.main === module) {
     } catch {} // show the empty layout rather than crash the status line
     const now = new Date();
     const limits = data.rate_limits || {};
-    data.rate_limits = { ...limits, seven_day: sharedWeekly(limits.seven_day, now) };
+    const account = readAccount();
+    data.rate_limits = { ...limits, seven_day: sharedWeekly(limits.seven_day, now, account) };
+    data.account = account;
     process.stdout.write(render(data, now));
   });
 }

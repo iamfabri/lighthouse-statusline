@@ -68,6 +68,34 @@ const highest = (own: Seen | undefined, seen: Seen | undefined) => {
   return Math.abs(seen.end - own.end) <= 60_000 && seen.used > own.used ? seen : own
 }
 
+// The logged-in account. Only its id, display name and plan are used, and nothing leaves this computer.
+type Account = { accountUuid?: string; displayName?: string; organizationType?: string }
+
+const parseAccount = (text: string): Account => {
+  try {
+    return JSON.parse(text).oauthAccount ?? {}
+  } catch {
+    return {}
+  }
+}
+
+// Such as "Lira · Pro": the name Claude calls the user, and the plan.
+const accountLabel = (account: Account) =>
+  [account.displayName, capital((account.organizationType ?? '').replace(/^claude_/, ''))].filter(Boolean).join(' · ')
+
+// CLAUDE_CONFIG_DIR is set when a second account is kept in its own folder.
+// Each account has its own weekly file, so two accounts never mix their usage.
+const accountFiles = async (env: (name: string) => Promise<string | undefined>, readFile: (path: string) => Promise<string>) => {
+  const home = (await env('USERPROFILE')) ?? (await env('HOME')) ?? ''
+  const custom = await env('CLAUDE_CONFIG_DIR')
+  const saved = parseAccount(await readFile(`${custom || home}/.claude.json`))
+  // The app says which account it runs; the file may belong to another one, whose name is not shown.
+  const uuid = (await env('CLAUDE_CODE_ACCOUNT_UUID')) || saved.accountUuid || ''
+  const id = uuid.slice(0, 8)
+
+  return { who: uuid === saved.accountUuid ? accountLabel(saved) : '', weekly: `${custom || `${home}/.claude`}/${id ? `weekly-seen-${id}.json` : 'weekly-seen.json'}` }
+}
+
 export const register: Register = on => {
   let effort = ''
   let contextLimit = 0
@@ -98,8 +126,7 @@ export const register: Register = on => {
   on('session.measure', async ($, e, next) => {
     const week = e.rateLimits.find(row => row.kind === 'seven_day')
     if (week?.resetsAt) {
-      const home = (await $.env.get('USERPROFILE')) ?? (await $.env.get('HOME'))
-      const path = `${home}/.claude/weekly-seen.json`
+      const { weekly: path } = await accountFiles(name => $.env.get(name), file => $.fs.read(file).then(String, () => ''))
       const own = { end: new Date(week.resetsAt).getTime(), used: week.percentUsed }
       const seen = parseSeen(await $.fs.read(path).then(String, () => ''))
       if (highest(own, seen) === own) await $.fs.write(path, JSON.stringify(own))
@@ -142,8 +169,9 @@ export const register: Register = on => {
     const model = await $.session.model()
     const folder = (await $.session.cwd()).split(/[\\/]/).pop()
     const { week, weekGone, yearGone } = calendar(now)
-    const home = (await $.env.get('USERPROFILE')) ?? (await $.env.get('HOME'))
-    const saved = parseSeen(await $.fs.read(`${home}/.claude/weekly-seen.json`).then(String, () => ''))
+    const { who, weekly } = await accountFiles(name => $.env.get(name), file => $.fs.read(file).then(String, () => ''))
+    const saved = parseSeen(await $.fs.read(weekly).then(String, () => ''))
+    const today = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
     const { Box, Text } = $.ui.resolve(e)
 
     const line = (icon: string, label: string, text: string) => (
@@ -194,10 +222,11 @@ export const register: Register = on => {
 
       const elapsed = now.getTime() - (end - hours * 36e5)
       const date = new Date(end)
+      const day = date.toDateString() === now.toDateString() ? `today ${clockText(date)}` : clockText(date, { weekday: 'short' })
       const note =
         hours === 5
-          ? `hour ${Math.min(5, Math.floor(elapsed / 36e5) + 1)}/5 (resets ${clockText(date)})`
-          : `day ${Math.min(7, Math.floor(elapsed / 864e5) + 1)}/7 (resets ${clockText(date, { weekday: 'short' })}, in ${span(end - now.getTime())})`
+          ? `hour ${Math.min(5, Math.floor(elapsed / 36e5) + 1)}/5 · resets ${clockText(date)}`
+          : `day ${Math.min(7, Math.floor(elapsed / 864e5) + 1)}/7 · resets ${day} · in ${span(end - now.getTime())}`
 
       return meter(icon, label, best.used, note)
     }
@@ -208,7 +237,7 @@ export const register: Register = on => {
 
     return (
       <Box flexDirection="column">
-        {line('🕒', 'Time', `${clockText(now, { second: '2-digit' })} · Week ${week} - ${weekGone}% · Year ${yearGone}%`)}
+        {line('🕒', 'Time', `${today} · ${clockText(now, { second: '2-digit' })} · Week ${week} - ${weekGone}% · Year ${yearGone}%`)}
         {line('⌛', 'Total', `${span(now.getTime() - usage.startedAt)}${cost}`)}
         <Box flexDirection="row" columnGap={2} marginTop={1}>
           <Text bold>
@@ -216,6 +245,7 @@ export const register: Register = on => {
             {effort && ` · ${effort}`}
           </Text>
           <Text color={GRAY}>🗂️ {folder}</Text>
+          {who && <Text color={GRAY}>👤 {who}</Text>}
         </Box>
         {meter('📊', 'Context', (used / size) * 100, used ? `${tokens(used)} / ${tokens(size)}` : 'starts with your next message')}
         {limit('💻', 'Session', 'five_hour', 5)}
